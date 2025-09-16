@@ -1,0 +1,125 @@
+﻿@page "/jarmuvek/uj"
+@page "/jarmuvek/szerkeszt/{Id:int}"
+@using FlottaMonitor.Shared
+@using FlottaMonitor.Shared.Enums
+@using FlottaMonitor.Shared.Models
+@using Microsoft.AspNetCore.Components.Forms
+@inject HttpClient Http
+@inject NavigationManager NavigationManager
+
+@if (jarmu == null)
+{
+    <div class="card">
+        <div class="card-body">
+            <em>Betöltés...</em>
+        </div>
+    </div>
+}
+else
+{
+    <div class="card">
+        <div class="card-header">
+            @if (Id == 0)
+            {
+                <PageTitle>Új jármű</PageTitle>
+                <h3>Új jármű felvétele</h3>
+            }
+            else
+            {
+                <PageTitle>Jármű szerkesztése: @jarmu.Rendszam</PageTitle>
+                <h3>Jármű szerkesztése: @jarmu.Rendszam</h3>
+            }
+        </div>
+        <div class="card-body">
+            <EditForm Model="@jarmu" OnValidSubmit="HandleValidSubmit">
+                <DataAnnotationsValidator />
+                <ValidationSummary />
+
+                <div class="mb-3">
+                    <label for="rendszam" class="form-label">Rendszám</label>
+                    <InputText id="rendszam" class="form-control" @bind-Value="jarmu.Rendszam" />
+                </div>
+                <div class="mb-3">
+                    <label for="tipus" class="form-label">Típus</label>
+                    <InputText id="tipus" class="form-control" @bind-Value="jarmu.Tipus" />
+                </div>
+                <div class="mb-3">
+                    <label for="allapot" class="form-label">Állapot</label>
+                    <InputSelect id="allapot" class="form-select" @bind-Value="jarmu.Allapot">
+                        @foreach (var allapot in Enum.GetValues(typeof(Allapot)))
+                        {
+                            <option value="@allapot">@allapot</option>
+                        }
+                    </InputSelect>
+                </div>
+                <div class="mb-3">
+                    <label for="utolsoSzerviz" class="form-label">Utolsó szerviz dátuma</label>
+                    <InputDate id="utolsoSzerviz" class="form-control" @bind-Value="jarmu.UtolsoSzerviz" />
+                </div>
+                <div class="mb-3">
+                    <label for="megjegyzes" class="form-label">Megjegyzés (opcionális)</label>
+                    <InputTextArea id="megjegyzes" class="form-control" @bind-Value="jarmu.Megjegyzes" />
+                </div>
+            </EditForm>
+        </div>
+        <div class="card-footer text-end">
+            <button type="button" class="btn btn-secondary me-2" @onclick='() => NavigationManager.NavigateTo("/")'>Mégse</button>
+            <button type="submit" class="btn btn-primary" @onclick="HandleValidSubmit">Mentés</button>
+        </div>
+    </div>
+}
+
+
+@code {
+    [Parameter]
+    public int Id { get; set; }
+
+    private Gepjarmu? jarmu;
+    private EditContext? editContext;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (Id != 0)
+        {
+            jarmu = await Http.GetFromJsonAsync<Gepjarmu>($"api/gepjarmuvek/{Id}");
+        }
+        else
+        {
+            jarmu = new Gepjarmu { UtolsoSzerviz = DateTime.Now };
+        }
+
+        if (jarmu != null)
+        {
+            editContext = new(jarmu);
+        }
+    }
+
+    private async Task HandleValidSubmit()
+    {
+        if (jarmu is null || editContext is null || !editContext.Validate())
+        {
+            return;
+        }
+
+        HttpResponseMessage response;
+
+        if (Id == 0) // Létrehozás
+        {
+            response = await Http.PostAsJsonAsync("api/gepjarmuvek", jarmu);
+        }
+        else // Módosítás
+        {
+            response = await Http.PutAsJsonAsync($"api/gepjarmuvek/{Id}", jarmu);
+        }
+
+        if (response.IsSuccessStatusCode)
+        {
+            NavigationManager.NavigateTo("/");
+        }
+        else
+        {
+            // Ide jöhetne a hibakezelés, pl. egy toast notification
+            Console.WriteLine("Hiba történt a mentés során.");
+        }
+    }
+}

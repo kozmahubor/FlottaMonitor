@@ -1,0 +1,24 @@
+﻿@using FlottaMonitor.Client.Shared
+@inherits LayoutComponentBase
+
+<div class="page @(isSidebarCollapsed ? "sidebar-collapsed" : "")">
+
+    <aside class="sidebar">
+        <NavMenu OnToggle="ToggleSidebar" />
+    </aside>
+
+    <main class="main">
+        <article class="content">
+            @Body
+        </article>
+    </main>
+</div>
+
+@code {
+    private bool isSidebarCollapsed = false;
+
+    private void ToggleSidebar()
+    {
+        isSidebarCollapsed = !isSidebarCollapsed;
+    }
+}

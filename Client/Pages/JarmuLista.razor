@@ -1,0 +1,84 @@
+﻿@page "/"
+@using FlottaMonitor.Shared
+@using FlottaMonitor.Shared.Enums
+@using FlottaMonitor.Shared.Models
+@inject HttpClient Http
+@inject NavigationManager NavigationManager
+
+<PageTitle>Jármű Flotta</PageTitle>
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1>Jármű Flotta</h1>
+    <button class="btn btn-primary" @onclick='() => NavigationManager.NavigateTo("/jarmuvek/uj")'>
+        <span class="oi oi-plus" aria-hidden="true"></span> Új jármű felvétele
+    </button>
+</div>
+
+
+@if (gepjarmuvek == null)
+{
+    <p><em>Adatok betöltése...</em></p>
+}
+else if (!gepjarmuvek.Any())
+{
+    <div class="card">
+        <div class="card-body text-center">
+            <p class="mb-0">Nincsenek járművek a rendszerben. Vegyen fel egyet a fenti gombbal!</p>
+        </div>
+    </div>
+}
+else
+{
+    <div class="vehicle-grid">
+        @foreach (var jarmu in gepjarmuvek)
+        {
+            <div class="vehicle-card">
+                <div class="vehicle-card-header">
+                    <h5>@jarmu.Rendszam</h5>
+                    <span>@jarmu.Tipus</span>
+                </div>
+                <div class="vehicle-card-body">
+                    <div class="info-row">
+                        <strong>Állapot:</strong>
+                        <span class="badge @GetStatusBadgeClass(jarmu.Allapot)">@jarmu.Allapot</span>
+                    </div>
+                    <div class="info-row">
+                        <strong>Utolsó szerviz:</strong>
+                        <span>@jarmu.UtolsoSzerviz.ToShortDateString()</span>
+                    </div>
+                    <div class="info-row">
+                        <strong>Megjegyzés:</strong>
+                        <span>@jarmu.Megjegyzes</span>
+                    </div>
+                </div>
+                <div class="vehicle-card-footer">
+                    <button class="btn btn-sm btn-outline-primary" @onclick='() => NavigationManager.NavigateTo($"/jarmuvek/szerkeszt/{jarmu.Id}")'>
+                        <span class="oi oi-pencil" aria-hidden="true"></span> Részletek / Szerkesztés
+                    </button>
+                </div>
+            </div>
+        }
+    </div>
+}
+
+
+@code {
+    private List<Gepjarmu>? gepjarmuvek;
+
+    protected override async Task OnInitializedAsync()
+    {
+        gepjarmuvek = await Http.GetFromJsonAsync<List<Gepjarmu>>("api/gepjarmuvek");
+    }
+
+    private string GetStatusBadgeClass(Allapot allapot)
+    {
+        return allapot switch
+        {
+            Allapot.Uzemkepes => "bg-success",
+            Allapot.Szervizre_Vár => "bg-warning",
+            Allapot.Szerviz_Alatt => "bg-info",
+            Allapot.Uzemképtelen => "bg-danger",
+            _ => "bg-secondary"
+        };
+    }
+}

@@ -1,0 +1,22 @@
+﻿<div class="sidebar-header" @onclick="Toggle">
+    <a class="navbar-brand" href="">FlottaMonitor</a>
+</div>
+
+<nav class="nav-items">
+    <div class="nav-item">
+        <NavLink class="nav-link" href="" Match="NavLinkMatch.All">
+            <span class="oi oi-list-rich" aria-hidden="true"></span>
+            <span class="nav-text">Járművek</span>
+        </NavLink>
+    </div>
+</nav>
+
+@code {
+    [Parameter]
+    public EventCallback OnToggle { get; set; }
+
+    private async Task Toggle()
+    {
+        await OnToggle.InvokeAsync();
+    }
+}
