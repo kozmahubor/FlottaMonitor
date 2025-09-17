@@ -71,4 +71,19 @@ public class GepjarmuvekController : ControllerBase
 
         return NoContent();
     }
+
+    [HttpDelete("{id}")]
+    public async Task<IActionResult> DeleteGepjarmu(int id)
+    {
+        var jarmu = await _context.Gepjarmuvek.FindAsync(id);
+        if (jarmu == null)
+        {
+            return NotFound();
+        }
+
+        _context.Gepjarmuvek.Remove(jarmu);
+        await _context.SaveChangesAsync();
+
+        return NoContent();
+    }
 }

@@ -4,6 +4,7 @@
 @using FlottaMonitor.Shared.Models
 @inject HttpClient Http
 @inject NavigationManager NavigationManager
+@using FlottaMonitor.Client.Shared
 
 <PageTitle>Jármű Flotta</PageTitle>
 
@@ -52,8 +53,11 @@ else
                     </div>
                 </div>
                 <div class="vehicle-card-footer">
+                    <button class="btn btn-sm btn-outline-danger me-2" @onclick="() => AskForDeleteConfirmation(jarmu)">
+                        <span class="oi oi-trash" aria-hidden="true"></span> Törlés
+                    </button>
                     <button class="btn btn-sm btn-outline-primary" @onclick='() => NavigationManager.NavigateTo($"/jarmuvek/szerkeszt/{jarmu.Id}")'>
-                        <span class="oi oi-pencil" aria-hidden="true"></span> Részletek / Szerkesztés
+                        <span class="oi oi-pencil" aria-hidden="true"></span> Szerkesztés
                     </button>
                 </div>
             </div>
@@ -62,8 +66,44 @@ else
 }
 
 
+@* --- START: NEW COMPONENT REFERENCE --- *@
+<ConfirmationDialog @ref="deleteConfirmationDialog" OnConfirm="HandleDeleteConfirmed" />
+@* --- END: NEW COMPONENT REFERENCE --- *@
+
+
 @code {
     private List<Gepjarmu>? gepjarmuvek;
+    
+    // --- START: NEW C# LOGIC ---
+    private ConfirmationDialog deleteConfirmationDialog = default!;
+    private Gepjarmu? vehicleToDelete;
+
+    private void AskForDeleteConfirmation(Gepjarmu jarmu)
+    {
+        vehicleToDelete = jarmu;
+        deleteConfirmationDialog.Show($"Biztosan törölni szeretné a(z) {jarmu.Rendszam} rendszámú járművet? A művelet nem vonható vissza.");
+    }
+
+    private async Task HandleDeleteConfirmed()
+    {
+        if (vehicleToDelete == null) return;
+
+        var response = await Http.DeleteAsync($"api/gepjarmuvek/{vehicleToDelete.Id}");
+
+        if (response.IsSuccessStatusCode && gepjarmuvek != null)
+        {
+            // Remove from the UI instantly without a page refresh
+            gepjarmuvek.Remove(vehicleToDelete);
+            StateHasChanged(); // Tell Blazor to re-render the component
+        }
+        else
+        {
+            // Handle error, maybe show a notification
+            Console.WriteLine("Hiba történt a törlés során.");
+        }
+        vehicleToDelete = null;
+    }
+    // --- END: NEW C# LOGIC ---
 
     protected override async Task OnInitializedAsync()
     {

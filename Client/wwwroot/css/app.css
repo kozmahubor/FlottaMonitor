@@ -293,3 +293,18 @@ h1 {
 .page.sidebar-collapsed .nav-link {
     justify-content: center;
 }
+
+
+.modal-backdrop {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 1040;
+    width: 100vw;
+    height: 100vh;
+    background-color: #000;
+}
+
+    .modal-backdrop.show {
+        opacity: .5;
+    }
